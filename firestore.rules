@@ -1,0 +1,89 @@
+rules_version = '2';
+
+// Daily practice lab — Firestore security rules
+// Paste into Firebase console → Firestore Database → Rules → Publish.
+// Replace the instructor email below (must match js/config.js).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    function isInstructor() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['choen910@gmail.com'];
+    }
+
+    // The class code lives in config/class { code: "..." }.
+    // Create it once in the console. Students cannot read it; only these rules can.
+    function classCode() {
+      return get(/databases/$(database)/documents/config/class).data.code;
+    }
+
+    // A "member" is a signed-in student who joined with the right class code.
+    function isMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    match /config/{doc} {
+      allow read, write: if false;            // console only
+    }
+
+    // Each student's profile: only the student and the instructor can read it.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isInstructor());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && (request.resource.data.code == classCode() || isInstructor());
+      allow delete: if false;
+
+      // Daily check-ins: private to the student, readable by the instructor.
+      match /entries/{date} {
+        allow read: if signedIn() && (request.auth.uid == uid || isInstructor());
+        allow write: if signedIn() && request.auth.uid == uid && isMember();
+      }
+    }
+
+    // Lets the instructor read every student's check-ins in one query.
+    match /{path=**}/entries/{date} {
+      allow read: if isInstructor();
+    }
+
+    // Opt-in anonymous numbers for the class view (no names, no notes).
+    match /pool/{uid} {
+      allow read: if isMember() || isInstructor();
+      allow write: if signedIn() && request.auth.uid == uid && isMember();
+    }
+
+    // Discussion board: questions and observations everyone in the class can read.
+    match /posts/{pid} {
+      allow read: if isMember() || isInstructor();
+      allow create: if (isMember() || isInstructor())
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.instructor == isInstructor()
+        && request.resource.data.kind in ['question', 'observation']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000;
+      allow update: if isInstructor();         // pin / mark answered
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isInstructor());
+
+      match /replies/{rid} {
+        allow read: if isMember() || isInstructor();
+        allow create: if (isMember() || isInstructor())
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.instructor == isInstructor()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isInstructor());
+      }
+    }
+
+    // Lets the board load all replies in one query.
+    match /{path=**}/replies/{rid} {
+      allow read: if isMember() || isInstructor();
+    }
+  }
+}

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily practice lab</title>
+<meta name="description" content="A class app for tracking a chosen well-being practice, daily mood, and relationships, with a class discussion board and an instructor dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>Daily practice lab</h1>
+      <div id="who" class="who"></div>
+    </div>
+    <p class="lede">Pick one practice, check in once a day, and look at what it does for you, and what it costs.</p>
+    <p id="mode" class="mode"></p>
+    <nav role="tablist" id="tabs" hidden>
+      <button role="tab" data-v="today" aria-selected="true">Today</button>
+      <button role="tab" data-v="trends" aria-selected="false">My trends</button>
+      <button role="tab" data-v="insights" aria-selected="false">Did it help?</button>
+      <button role="tab" data-v="board" aria-selected="false">Discussion</button>
+      <button role="tab" data-v="klass" aria-selected="false">Class</button>
+      <button role="tab" data-v="setup" aria-selected="false">My practice</button>
+      <button role="tab" data-v="instructor" aria-selected="false" id="tabInstructor" hidden>Instructor</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Signed out -->
+  <section class="view on" id="v-start">
+    <div class="hero">
+      <h2>Welcome</h2>
+      <p>Sign in with your Google account to start. Your daily check-ins are visible only to you and your instructor.</p>
+      <div class="row">
+        <button class="btn" type="button" id="signin">Sign in with Google</button>
+        <button class="btn ghost" type="button" id="demoStart">Try the demo (no sign-in)</button>
+      </div>
+      <p class="small" id="startMsg"></p>
+    </div>
+  </section>
+
+  <!-- Join with class code -->
+  <section class="view" id="v-join">
+    <div class="hero">
+      <h2>Join your class</h2>
+      <form id="joinForm" novalidate>
+        <div class="q"><label for="joinName">Name shown to your instructor</label><input type="text" id="joinName" maxlength="60" required></div>
+        <div class="q"><label for="joinCode">Class code</label><input type="text" id="joinCode" maxlength="40" autocomplete="off" required></div>
+        <button class="btn" type="submit">Join</button>
+        <p class="small" id="joinMsg" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Today -->
+  <section class="view" id="v-today">
+    <p class="privacy">Your check-ins are private: only you and your instructor can see them.</p>
+    <div class="grid2">
+      <form id="checkin" novalidate>
+        <div class="q"><label for="date">Date</label><input type="date" id="date"></div>
+        <div class="q"><span class="lab">Did you do your practice today? <span class="hint">how much</span></span><div class="scale four" data-k="prac"></div><div class="ends"><span>Not at all</span><span>A lot</span></div></div>
+        <div id="moodqs"></div>
+        <fieldset id="relqs" class="relbox" hidden>
+          <p class="small">Relationship check-in</p>
+          <div id="relinner"></div>
+        </fieldset>
+        <div class="q"><label for="note">One line about today <span class="hint">(optional)</span></label><textarea id="note" rows="2" maxlength="300"></textarea></div>
+        <div class="row"><button class="btn" type="submit">Save today’s check-in</button><span id="saved" aria-live="polite"></span></div>
+      </form>
+      <aside>
+        <div class="prog" id="progcard"></div>
+        <div class="row stats">
+          <div><div class="stat" id="nDays">0</div><div class="small">days logged</div></div>
+          <div><div class="stat" id="nPrac">0</div><div class="small">practice days</div></div>
+          <div><div class="stat" id="streak">0</div><div class="small">day streak</div></div>
+        </div>
+        <h3 class="h3">Last 7 days</h3>
+        <svg id="spark" class="spark" aria-label="Positive and negative feelings over the last 7 days"></svg>
+        <p class="small" id="sparkkey"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Trends -->
+  <section class="view" id="v-trends">
+    <h2 class="h2">My trends</h2>
+    <p class="small" id="trendSample"></p>
+    <div class="chips" id="series"></div>
+    <svg class="chart" id="trend" aria-label="Daily scores over time"></svg>
+    <div class="empty" id="trendEmpty" hidden>No check-ins yet. Log today, or fill sample data under My practice.</div>
+    <p class="small">Red markers along the bottom are days you practised (bigger = more). Scores run from 1 (not at all) to 7 (extremely).</p>
+  </section>
+
+  <!-- Insights -->
+  <section class="view" id="v-insights">
+    <h2 class="h2">Did it help?</h2>
+    <p class="small" id="insSample"></p>
+    <div class="grid2">
+      <div>
+        <h3 class="h3">Practice days vs. other days</h3>
+        <div id="cmp"></div>
+      </div>
+      <div>
+        <h3 class="h3">Is more always better?</h3>
+        <p class="small">Average positive feelings (blue) and tiredness (grey) by how much you practised.</p>
+        <div class="dose" id="dose"></div>
+      </div>
+    </div>
+    <p class="note">These are your own day-to-day comparisons. They show what goes together, not what causes what. A day you felt good may also be a day you had more time to practise. Ask yourself: what else changed on those days?</p>
+  </section>
+
+  <!-- Discussion -->
+  <section class="view" id="v-board">
+    <h2 class="h2">Questions and observations</h2>
+    <p class="small">Share what you noticed or ask a question. Everyone in the class can read posts. Your check-in data is never shown here.</p>
+    <form id="postForm" class="postform" novalidate>
+      <div class="seg" role="radiogroup" aria-label="Post type">
+        <button type="button" data-kind="observation" aria-pressed="true">Observation</button>
+        <button type="button" data-kind="question" aria-pressed="false">Question</button>
+      </div>
+      <textarea id="postText" rows="3" maxlength="1000" placeholder="e.g., On days I practised a lot, I felt happier but also more tired. Has anyone else seen this?"></textarea>
+      <div class="row">
+        <label class="inline"><input type="checkbox" id="postAnon"> Post without my name (the instructor can still see who wrote it)</label>
+        <button class="btn" type="submit">Post</button>
+        <span id="postMsg" class="small" aria-live="polite"></span>
+      </div>
+    </form>
+    <div class="chips" id="boardFilter">
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="question" aria-pressed="false">Questions</button>
+      <button type="button" data-f="observation" aria-pressed="false">Observations</button>
+    </div>
+    <div id="posts"></div>
+  </section>
+
+  <!-- Class (anonymous pooled) -->
+  <section class="view" id="v-klass">
+    <h2 class="h2">Our class</h2>
+    <p class="small" id="klassInfo"></p>
+    <div id="klassBody"></div>
+  </section>
+
+  <!-- Setup -->
+  <section class="view" id="v-setup">
+    <h2 class="h2">Choose one practice for the next two weeks</h2>
+    <div class="progs" id="progs"></div>
+    <div class="q" id="customBox" hidden><label for="custom">Describe your own practice</label><input type="text" id="custom" maxlength="80" placeholder="e.g., Walk 15 minutes without my phone"></div>
+    <h3 class="h3">Options</h3>
+    <label class="toggle"><input type="checkbox" id="optRel"><span><b>Track my relationship too</b><br><span class="small">Adds relationship satisfaction, closeness and conflict to the daily check-in.</span></span></label>
+    <label class="toggle"><input type="checkbox" id="optShare"><span><b>Add my numbers to the anonymous class view</b><br><span class="small">Shares only your practice and daily scores with classmates, never your name or notes. In a small class, someone could still guess who you are. You can switch this off at any time.</span></span></label>
+    <div class="row"><button class="btn" type="button" id="saveSetup">Save my practice</button><span id="setupSaved" class="small" aria-live="polite"></span></div>
+    <h3 class="h3">My data</h3>
+    <div class="row">
+      <button class="btn ghost" type="button" id="demoFill">Fill 21 days of sample data</button>
+      <button class="btn ghost" type="button" id="demoClear" hidden>Remove sample data</button>
+      <button class="btn ghost" type="button" id="dlMine">Download my data (CSV)</button>
+    </div>
+    <p class="small" id="dataMsg"></p>
+  </section>
+
+  <!-- Instructor -->
+  <section class="view" id="v-instructor">
+    <h2 class="h2">Instructor dashboard</h2>
+    <p class="small" id="insInfo"></p>
+    <div class="row stats" id="insStats"></div>
+    <div class="row"><button class="btn ghost" type="button" id="dlAll">Download all check-ins (CSV)</button><button class="btn ghost" type="button" id="insRefresh">Refresh</button></div>
+    <div class="scroll"><table class="stack" id="insTable"></table></div>
+    <div id="insDetail" hidden>
+      <h3 class="h3" id="insName"></h3>
+      <svg class="chart" id="insChart" aria-label="Selected student's daily scores"></svg>
+      <div id="insNotes"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap small" id="foot"></footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
